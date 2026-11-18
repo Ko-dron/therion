@@ -1,0 +1,126 @@
+@import "tailwindcss";
+
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/500.css";
+@import "@fontsource/inter/600.css";
+@import "@fontsource/cormorant-garamond/500.css";
+@import "@fontsource/barlow-condensed/700.css";
+@import "@fontsource/barlow-condensed/800-italic.css";
+
+/* Design tokens. Tailwind utilities (text-accent, bg-base, font-display…)
+   resolve to the CSS variables below, which each collection theme redefines. */
+@theme inline {
+  --color-accent: var(--accent);
+  --color-base: var(--base);
+  --color-ink: var(--ink);
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--display);
+  --breakpoint-desk: 75rem; /* 1200px: desktop layout */
+}
+
+:root,
+[data-theme="motorsport"] {
+  --accent: #ff2b2b;
+  --base: #070707;
+  --ink: #ffffff;
+  --display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --display-weight: 800;
+  --display-style: italic;
+  --display-tracking: -0.005em;
+  --display-case: uppercase;
+}
+
+[data-theme="luxury"] {
+  --accent: #d8b77a;
+  --base: #0b0a09;
+  --ink: #f4efe4;
+  --display: "Cormorant Garamond", Georgia, serif;
+  --display-weight: 500;
+  --display-style: normal;
+  --display-tracking: 0.01em;
+  --display-case: none;
+}
+
+[data-theme="hypercar"] {
+  --accent: #3d7bff;
+  --base: #05070b;
+  --ink: #eef3ff;
+  --display: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --display-weight: 500;
+  --display-style: normal;
+  --display-tracking: 0.06em;
+  --display-case: uppercase;
+}
+
+[data-theme="offroad"] {
+  --accent: #f2a03d;
+  --base: #0a0907;
+  --ink: #eadfc8;
+  --display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --display-weight: 700;
+  --display-style: normal;
+  --display-tracking: 0.1em;
+  --display-case: uppercase;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--base);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 0.6s ease;
+}
+
+canvas {
+  touch-action: none;
+}
+
+@layer components {
+  /* Glass panel: white fill, 20px blur, hairline border. No drop shadows. */
+  .glass {
+    background: rgb(255 255 255 / 0.09);
+    border: 1px solid rgb(255 255 255 / 0.14);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+  }
+
+  /* Small uppercase label with wide tracking. */
+  .label {
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: color-mix(in srgb, var(--ink) 58%, transparent);
+  }
+
+  /* Display type: the car name. Changes personality with the theme. */
+  .display {
+    font-family: var(--display);
+    font-weight: var(--display-weight);
+    font-style: var(--display-style);
+    letter-spacing: var(--display-tracking);
+    text-transform: var(--display-case);
+  }
+
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
