@@ -1,4 +1,5 @@
-@import "tailwindcss";
+/* Only src holds class names; searching the whole project would read every car model. */
+@import "tailwindcss" source("./");
 
 @import "@fontsource/inter/400.css";
 @import "@fontsource/inter/500.css";

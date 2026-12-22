@@ -21,6 +21,8 @@ export const anim = {
 
   camLocked: true, // true: the director owns the camera; false: orbit controls do
   lastInput: 0, // ms timestamp of the last camera interaction (for auto-rotate)
+  // Hand-control movement waiting to be eased into the camera; `gap` is the time between readings (s).
+  hand: { turn: 0, tilt: 0, zoom: 0, gap: 0.1 },
   cam: { theta: 0, phi: 1.56, radius: 12, tx: 0, ty: 2, tz: -2, fov: 42 },
 }
 

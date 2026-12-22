@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { useGarage } from '../store/useGarage'
 import { FINISHES, PART_KINDS } from '../data/config'
+import { mergeParts } from './mergeParts'
 
 /** Fine random normals: makes metallic paint sparkle under the light panels. */
 let flakes = null
@@ -68,6 +69,17 @@ function makeRepaintable(copy, factory) {
 }
 
 /**
+ * Real refraction makes three.js draw the whole scene twice per frame, even for
+ * one small lamp cover; plain blending is enough here.
+ */
+function makeClear(copy, opacity) {
+  copy.transmission = 0
+  copy.transparent = true
+  copy.opacity = opacity
+  copy.depthWrite = false
+}
+
+/**
  * Clone the GLB, swap in the materials the configurator controls, and (for
  * real models, which carry `rig.length`) orient, scale and ground the car and
  * assemble its wheels. See `src/data/cars.js` for the rig fields.
@@ -131,6 +143,7 @@ export function buildCar(scene, car) {
       copy.emissiveIntensity = 0
       // On lamp texture sheets, let only the bright parts of the texture glow.
       if (copy.map && !copy.emissiveMap) copy.emissiveMap = copy.map
+      if (copy.transmission > 0) makeClear(copy, 0.6) // coloured lamp covers
       list.push(copy)
     })
   }
@@ -207,13 +220,7 @@ export function buildCar(scene, car) {
       // rear lamps' own red shows at the back.
       else glow(node, '#ffffff', head)
     } else if (node.material.transmission > 0) {
-      // Real refraction costs an extra render pass per frame; plain blending is enough here.
-      node.material = copyOf(node.material, 'clear', (copy) => {
-        copy.transmission = 0
-        copy.transparent = true
-        copy.opacity = 0.3
-        copy.depthWrite = false
-      })
+      node.material = copyOf(node.material, 'clear', (copy) => makeClear(copy, 0.3))
     }
 
     // Rims, calipers and leather the configurator can repaint. The factory
@@ -256,6 +263,8 @@ export function buildCar(scene, car) {
     if (rig.seat) seat.fromArray(rig.seat)
     else bounds.getSize(seat).multiplyScalar(scale).multiply(point.fromArray(DEFAULT_SEAT))
   }
+
+  owned.push(...mergeParts(stage, wheels, options))
 
   return { root: stage, yaw: rig.length ? 0 : rig.yaw, paint, head, tail, wheels, wheelRadius, seat, options, owned }
 }

@@ -98,18 +98,38 @@ export const FILM = {
   ],
 }
 
+/** `dpr` caps the resolution while things move, `still` once the picture rests. */
 export const TIERS = {
-  ultra: { label: 'Ultra', dpr: [1, 2], floor: 1024, ao: true, msaa: 4, shadow: 1024 },
-  high: { label: 'High', dpr: [1, 1.5], floor: 512, ao: true, msaa: 2, shadow: 512 },
-  balanced: { label: 'Balanced', dpr: 1, floor: 0, ao: false, msaa: 0, shadow: 256 },
+  ultra: { label: 'Ultra', dpr: 2, still: 2, anisotropy: 16, smaa: false, floor: 1024, ao: true, msaa: 4, shadow: 1024 },
+  high: { label: 'High', dpr: 1.5, still: 2, anisotropy: 8, smaa: false, floor: 512, ao: true, msaa: 2, shadow: 512 },
+  balanced: { label: 'Balanced', dpr: 1, still: 1.35, anisotropy: 4, smaa: true, floor: 0, ao: false, msaa: 0, shadow: 256 },
 }
 
 /** Lowest to highest; the quality monitor steps along this list. */
 export const TIER_ORDER = ['balanced', 'high', 'ultra']
 
+/** The graphics chip's name, or '' if the browser hides it. */
+let gpu = null
+export function gpuName() {
+  if (gpu !== null) return gpu
+  gpu = ''
+  try {
+    const gl = document.createElement('canvas').getContext('webgl')
+    const info = gl.getExtension('WEBGL_debug_renderer_info')
+    gpu = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER))
+    gl.getExtension('WEBGL_lose_context')?.loseContext()
+  } catch {
+    // No WebGL here; the canvas will say so itself.
+  }
+  return gpu
+}
+
+/** A first guess from the graphics chip; the frame-rate monitor corrects it from there. */
 export function defaultTier() {
-  const width = typeof window === 'undefined' ? 1440 : window.innerWidth
-  if (width < 768) return 'balanced'
-  if (width < 1200) return 'high'
+  const name = gpuName()
+  const width = window.innerWidth
+  const integrated = /Intel(?!.*\bArc\b)|Mali|Adreno|PowerVR|SwiftShader|llvmpipe|Basic Render/i.test(name)
+  if (width < 768 || integrated) return 'balanced'
+  if (width < 1200 || /Radeon(\(TM\))? Graphics|Vega \d|Apple/i.test(name)) return 'high'
   return 'ultra'
 }

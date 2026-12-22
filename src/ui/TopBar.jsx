@@ -4,7 +4,7 @@ import { COLLECTION_ORDER, THEMES } from '../data/themes'
 import { TIERS } from '../data/config'
 import { audio } from '../audio/audio'
 
-/** Wordmark, collection tabs, quality tier and mute. */
+/** Wordmark, collection tabs, quality tier, hand control and mute. */
 export function TopBar() {
   const browse = useGarage((s) => s.browse)
   const setBrowse = useGarage((s) => s.setBrowse)
@@ -13,6 +13,10 @@ export function TopBar() {
   const quality = useGarage((s) => s.quality)
   const qualityMode = useGarage((s) => s.qualityMode)
   const cycleQuality = useGarage((s) => s.cycleQuality)
+
+  const garage = useGarage((s) => s.film === 'done')
+  const hands = useGarage((s) => s.hands)
+  const setHands = useGarage((s) => s.setHands)
 
   const tierLabel = TIERS[quality].label
   const qualityText = qualityMode === 'auto' ? `Auto · ${tierLabel}` : tierLabel
@@ -25,7 +29,7 @@ export function TopBar() {
       exit={{ opacity: 0 }}
       transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
     >
-      <div className="text-sm font-semibold tracking-[0.45em] md:w-56">THERION</div>
+      <div className="text-sm font-semibold tracking-[0.45em] md:w-56 desk:w-72">THERION</div>
 
       <nav
         aria-label="Collections"
@@ -59,7 +63,7 @@ export function TopBar() {
         })}
       </nav>
 
-      <div className="pointer-events-auto flex items-center justify-end gap-2 md:w-56">
+      <div className="pointer-events-auto flex items-center justify-end gap-2 md:min-w-56 desk:w-72">
         <button
           type="button"
           onClick={cycleQuality}
@@ -69,6 +73,25 @@ export function TopBar() {
         >
           {qualityText}
         </button>
+        {garage && (
+          <button
+            type="button"
+            onClick={() => {
+              audio.tick()
+              setHands(!hands)
+            }}
+            title={hands ? 'Turn hand control off' : 'Steer with your hand (uses the camera)'}
+            aria-label="Hand control"
+            aria-pressed={hands}
+            className={`glass grid h-11 w-11 cursor-pointer place-items-center rounded-full transition-colors ${
+              hands ? 'border-accent! text-accent' : 'text-ink/75 hover:text-ink'
+            }`}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M8 12.5V5.75a1.5 1.5 0 013 0V11m0-6.75a1.5 1.5 0 013 0V11m0-4.75a1.5 1.5 0 013 0V12m0-2.75a1.5 1.5 0 013 0V15a6.5 6.5 0 01-6.5 6.5h-1a6.5 6.5 0 01-5.2-2.6L3.6 14.8a1.55 1.55 0 012.4-1.95L8 15" />
+            </svg>
+          </button>
+        )}
         <button
           type="button"
           onClick={toggleMute}

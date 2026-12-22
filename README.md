@@ -29,13 +29,15 @@ src/
   director/   anim.js — shared mutable animation state
               director.js — GSAP timelines: reveal, car swap, camera flights
   audio/      audio.js — Web Audio sound engine (everything synthesised)
-  scene/      Experience (canvas), Garage, Car, Lighting, CameraRig, Effects
-  ui/         Intro, Film (landing film), TopBar, CarList, CarInfo, Configurator, InteriorBar
+  scene/      Experience (canvas), Garage, Car, Lighting, CameraRig, Effects, Resolution
+  hands/      hand control: tracker + worker (camera, MediaPipe), signals (rules), gestures (signs and what they can do), control (actions)
+  ui/         Intro, Film (landing film), TopBar, CarList, CarInfo, Configurator, InteriorBar, HandControl, GesturePanel
 ```
 
 - **Animation never re-renders React.** GSAP writes to `anim` (door, lights, car position, camera); the scene reads it every frame.
 - **Themes.** The selected car's collection sets `data-theme` on `<html>`, which swaps the CSS variables in `src/index.css`. The garage light colour, motion timing and engine voice come from `src/data/themes.js`.
-- **Quality tiers.** Ultra / High / Balanced (`src/data/config.js`). A frame-rate monitor moves between them automatically; the top-bar button forces one.
+- **Quality tiers.** Ultra / High / Balanced (`src/data/config.js`). Auto starts from the graphics chip, remembers what worked, and never retries a tier that was too slow; the top-bar button forces one. The picture is drawn a little softer while it moves and sharper once it rests (`scene/Resolution.jsx`).
+- **Few draw calls.** Car models come as up to 4,500 small meshes; `scene/mergeParts.js` joins the ones that share a material when a car is built. `buildCar.js` also replaces real glass refraction, which would draw the whole scene twice.
 
 ## Adding a real car model
 
@@ -59,6 +61,24 @@ Most of the newer downloads (Ddiaz Design, Outlaw Games, vecarz) share one namin
 
 If a model's materials all look identical (no colours or textures), compress it with `npx @gltf-transform/cli@4 draco scene.gltf out.glb` instead: `optimize` merges identical materials and the names the rig relies on are lost.
 
+## Hand control
+
+The hand button in the top bar (after the landing film) turns on the webcam and steers the garage by hand. It is off on every visit. Video is processed in the browser and never sent anywhere. The camera needs `https` or `localhost`.
+
+**Assign gestures** in the camera panel lists every sign and what it does. While that list is open, showing a sign highlights its row and does nothing else. Choices are kept in the browser (`therion:gestures`).
+
+| Kind | Signs | Default |
+| --- | --- | --- |
+| Grab and move | Pinch, fist | Rotate, zoom |
+| Swipes (rest an open hand first) | Right, left, up, down | Next view, previous view, –, – |
+| Held signs | Peace, point up, thumbs up, thumbs down | Hero view, next car, step inside, step out |
+| Held signs | Point left / right / down, three fingers, rock, call me, little finger, L shape | Not set |
+
+- Signs, actions and defaults are listed in `src/hands/gestures.js`; `perform` in `src/hands/control.js` carries the actions out.
+- How signs are told apart, with timings and thresholds, is in `src/hands/signals.js`; turn and zoom speed are at the top of `control.js`.
+- On the Balanced tier the garage draws a steady 30 frames a second while hand control is on, and does not sharpen when still, to leave room for the hand readings.
+- `public/mediapipe/gesture_recognizer.task` is Google's MediaPipe Gesture Recognizer with the "lite" hand network in place of the "full" one, which takes about twice as long per reading. `scripts/build-hand-model.mjs` builds it (sources at the top of the script).
+
 ## Replacing the generated sounds
 
 Drop recordings into `public/sounds/` and restart the dev server. These names are picked up automatically and replace the synthesised sound:
@@ -71,7 +91,7 @@ Everything planned is built:
 
 - The garage, the reveal and car-swap sequence with sound, and four collection themes: Luxury, Motorsport, Hypercar (cold blue light, wide uppercase type) and Off-road.
 - **Landing film.** After the first reveal, scrolling (wheel, touch or keys) moves the camera over the hero car: bonnet, roof, headlight, wheel and badge close-ups, then a side profile where the specs count up. Skip or Esc leaves it at any point; "Enter the garage" at the end opens the garage. The shots are in `FILM` in `src/data/config.js`.
-- **Configurator.** Paint colour and finish, rims, brake calipers and interior leather. Picking a rim or caliper colour flies the camera to the wheel; picking a leather steps inside, and the leather can also be changed from the driver's seat. "Factory" restores the model's own look.
+- **Configurator.** Rests as a button in the bottom-right corner and opens into a panel. Paint colour and finish, rims, brake calipers and interior leather. Picking a rim or caliper colour flies the camera to the wheel; picking a leather steps inside, and the leather can also be changed from the driver's seat. "Factory" restores the model's own look.
 - **Interior view.** "Step inside" flies the camera to the driver's seat; drag to look around, Exit or Esc to leave.
 - Camera views, headlights, quality tiers and the responsive layout.
 

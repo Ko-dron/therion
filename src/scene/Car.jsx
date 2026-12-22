@@ -4,7 +4,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { ContactShadows, useGLTF } from '@react-three/drei'
 import { useGarage } from '../store/useGarage'
 import { CAR_BY_ID } from '../data/cars'
-import { FINISHES, PART_KINDS, PARTS } from '../data/config'
+import { FINISHES, PART_KINDS, PARTS, TIERS } from '../data/config'
 import { anim, BAY_Z, palette } from '../director/anim'
 import { carGone, carReady, DRACO_PATH } from '../director/director'
 import { buildCar } from './buildCar'
@@ -26,6 +26,7 @@ export function Car({ tier }) {
 function CarModel({ car, tier }) {
   const { scene } = useGLTF(car.glb, DRACO_PATH)
   const parts = useMemo(() => buildCar(scene, car), [scene, car])
+  const settled = useGarage((s) => s.stage === 'ready')
   const get = useThree((state) => state.get)
   const group = useRef(null)
   const lamps = useRef([])
@@ -35,7 +36,7 @@ function CarModel({ car, tier }) {
   const partTarget = useMemo(() => new THREE.Color(), [])
   const lampTargets = useMemo(() => LAMP_X.map(() => new THREE.Object3D()), [])
 
-  useEffect(() => () => parts.owned.forEach((material) => material.dispose()), [parts])
+  useEffect(() => () => parts.owned.forEach((resource) => resource.dispose()), [parts])
 
   // Compile the new car's shaders and upload its textures while the door is
   // still shut, then let the director open it. Doing this on the first frame
@@ -54,7 +55,15 @@ function CarModel({ car, tier }) {
     parts.root.visible = false
     let frame = 0
     const compile = () => {
-      for (const texture of textures) gl.initTexture(texture)
+      // Keeps badges, tyres and grilles crisp when seen at an angle.
+      const anisotropy = Math.min(gl.capabilities.getMaxAnisotropy(), TIERS[useGarage.getState().quality].anisotropy)
+      for (const texture of textures) {
+        if (texture.anisotropy < anisotropy) {
+          texture.anisotropy = anisotropy
+          texture.needsUpdate = true
+        }
+        gl.initTexture(texture)
+      }
       // The scene is drawn into the post-processing buffers, not straight to the
       // screen, and shaders differ between the two (linear output, no tone
       // mapping). Compile them for a buffer, or they compile again on the first
@@ -181,7 +190,9 @@ function CarModel({ car, tier }) {
         intensity={0}
       />
 
+      {/* A parked car's shadow does not change: redraw it only while the car moves. */}
       <ContactShadows
+        frames={settled ? 3 : Infinity}
         position={[0, 0.03, 0]}
         scale={9}
         far={1.4}

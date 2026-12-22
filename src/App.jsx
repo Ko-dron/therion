@@ -12,6 +12,8 @@ import { Configurator } from './ui/Configurator'
 import { Credit } from './ui/Credit'
 import { InteriorBar } from './ui/InteriorBar'
 import { Film } from './ui/Film'
+import { GesturePanel } from './ui/GesturePanel'
+import { HandControl } from './ui/HandControl'
 import { StageLoader } from './ui/StageLoader'
 
 export default function App() {
@@ -22,6 +24,8 @@ export default function App() {
   const interior = useGarage((s) => s.interior)
   const film = useGarage((s) => s.film)
   const loading = useGarage((s) => s.loading)
+  const hands = useGarage((s) => s.hands)
+  const assigning = useGarage((s) => s.assigning)
   const garage = film === 'done' // the garage UI waits until the landing film is over
   const collection = useGarage((s) => CAR_BY_ID[s.selectedId].collection)
 
@@ -41,10 +45,12 @@ export default function App() {
       <AnimatePresence>
         {uiReady && <TopBar key="top-bar" />}
         {film === 'playing' && <Film key="film" />}
-        {garage && uiReady && !interior && <CarList key="car-list" />}
-        {garage && ready && !interior && <CarInfo key={`info-${stageId}`} />}
-        {garage && ready && !interior && <Configurator key="configurator" />}
-        {garage && ready && interior && <InteriorBar key="interior-bar" />}
+        {garage && uiReady && !interior && !assigning && <CarList key="car-list" />}
+        {garage && ready && !interior && !assigning && <CarInfo key={`info-${stageId}`} />}
+        {garage && ready && !interior && !assigning && <Configurator key="configurator" />}
+        {garage && ready && interior && !assigning && <InteriorBar key="interior-bar" />}
+        {garage && hands && <HandControl key="hand-control" />}
+        {garage && assigning && <GesturePanel key="gesture-panel" />}
         {garage && loading && <StageLoader key="stage-loader" />}
         {uiReady && <Credit key="credit" />}
         {!entered && <Intro key="intro" />}

@@ -138,6 +138,7 @@ function HexCeiling() {
   const SIZE = 1.3
   const mesh = useRef(null)
   const color = useMemo(() => new THREE.Color(), [])
+  const drawn = useRef({ lights: -1, r: 0, g: 0, b: 0 }) // what the panels show now
 
   const cells = useMemo(() => {
     const out = []
@@ -166,6 +167,14 @@ function HexCeiling() {
   }, [cells, color])
 
   useFrame(({ clock }) => {
+    // Once the panels are steady there is nothing to recolour.
+    const { lights } = anim
+    const { r, g, b } = palette.light
+    const was = drawn.current
+    const shift = Math.abs(was.r - r) + Math.abs(was.g - g) + Math.abs(was.b - b)
+    if (was.lights === lights && (lights === 0 || lights === 1) && shift < 0.002) return
+    Object.assign(was, { lights, r, g, b })
+
     const time = clock.elapsedTime
     cells.forEach((cell, index) => {
       const on = clamp01(anim.lights * (RINGS + 1.6) - cell.ring)

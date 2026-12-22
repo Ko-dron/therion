@@ -30,6 +30,9 @@ function soundManifest() {
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), soundManifest()],
+  // Loaded on demand by the hand-tracking worker; listed so dev does not reload the page to add it.
+  optimizeDeps: { include: ['@mediapipe/tasks-vision'] },
+  worker: { format: 'es' },
   build: {
     chunkSizeWarningLimit: 1500,
   },
